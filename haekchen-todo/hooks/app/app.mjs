@@ -129,6 +129,7 @@ export function createApp({ db, webDir, setupCode, maxUsers = 5, version = 'dev'
             if (event?.type) push.record(session.userId, event)
           } catch (e) {
             if (!(e instanceof OpError)) log.error('Operation fehlgeschlagen', op?.t, e)
+            if (!db.inTransaction()) throw e // alles zurückgerollt: Gerät behält die Änderungen und sendet sie erneut
             errors.push(e instanceof OpError ? e.message : 'Eine Änderung konnte nicht gespeichert werden.')
           }
         }
@@ -266,6 +267,7 @@ export function createApp({ db, webDir, setupCode, maxUsers = 5, version = 'dev'
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
+    let session
     try {
       const path = new URL(req.url, 'http://x').pathname
       if (!path.startsWith('/api/')) return await serveFile(req, res, path)
@@ -279,7 +281,7 @@ export function createApp({ db, webDir, setupCode, maxUsers = 5, version = 'dev'
         }).end()
       }
       const route = findRoute(req.method, path)
-      const session = route?.isOpen ? null : auth.findSession(db, req.headers.authorization)
+      session = route?.isOpen ? null : auth.findSession(db, req.headers.authorization)
       if (!route?.isOpen && !session) throw new HttpError(401, 'Bitte neu anmelden.')
       if (path === '/api/events' && req.method === 'GET') return stream(req, res, session)
       if (!route) throw new HttpError(404, 'Nicht gefunden.')
@@ -289,7 +291,7 @@ export function createApp({ db, webDir, setupCode, maxUsers = 5, version = 'dev'
       const known = e instanceof HttpError || e instanceof OpError || e instanceof PushError
       if (!known) log.error(e)
       if (res.headersSent) return res.destroy()
-      await send(req, res, e.status ?? (known ? 400 : 500), { error: known ? e.message : 'Unerwarteter Serverfehler.' })
+      await send(req, res, e.status ?? (known ? 400 : 500), { error: known ? e.message : session ? `Unerwarteter Serverfehler: ${e.message}` : 'Unerwarteter Serverfehler.' })
     }
   })
   server.on('close', () => { closeStreams(() => true); push.close() })

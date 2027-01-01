@@ -54,7 +54,7 @@ const TRASH_DAYS = 30
 export function openDb(file) {
   if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true })
   const raw = new DatabaseSync(file)
-  raw.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000;')
+  raw.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000; PRAGMA temp_store=MEMORY;')
   raw.exec(SCHEMA)
   const version = raw.prepare('PRAGMA user_version').get().user_version
   if (version < 2) {
@@ -95,10 +95,12 @@ export function openDb(file) {
         raw.exec('RELEASE sp')
         return r
       } catch (e) {
-        raw.exec('ROLLBACK TO sp; RELEASE sp')
+        // Bei schweren Fehlern hat SQLite schon alles zurückgerollt, dann gibt es den Sicherungspunkt nicht mehr.
+        if (raw.isTransaction) raw.exec('ROLLBACK TO sp; RELEASE sp')
         throw e
       }
     },
+    inTransaction: () => raw.isTransaction,
     cleanup() {
       const now = Date.now()
       stmt('DELETE FROM tasks WHERE deleted_at IS NOT NULL AND deleted_at < ?').run(now - TRASH_DAYS * 864e5)

@@ -36,7 +36,7 @@ sudo umbreld client apps.state.query --appId haekchen-todo
 sudo umbreld client apps.logs.query --appId haekchen-todo
 ```
 
-Im Protokoll sollte „Häkchen 1.5.1 läuft auf Port 8080“ stehen. Das ist der interne Port, von außen gilt 4287.
+Im Protokoll sollte „Häkchen 1.5.2 läuft auf Port 8080“ stehen. Das ist der interne Port, von außen gilt 4287.
 
 **5. Erstes Konto anlegen.** `http://umbrel.local:4287` öffnen. Der Einrichtungscode ist das Standardpasswort, das Umbrel bei der App anzeigt. Falls du es dort nicht findest, steht es auch in der Ausgabe von `sudo umbreld client apps.list.query` beim Eintrag `haekchen-todo`.
 

@@ -4,7 +4,7 @@ name: Häkchen
 tagline: Aufgaben teilen, zerlegen und verketten
 icon: https://raw.githubusercontent.com/maskiel/Haekchen/main/web/public/icon.svg
 category: files
-version: "1.5.1"
+version: "1.5.2"
 port: 4287
 description: >-
   Private ToDo-App für bis zu fünf Personen mit geteilten Listen, Unteraufgaben als Baum
@@ -19,7 +19,7 @@ submission: https://github.com/maskiel/Haekchen
 repo: https://github.com/maskiel/Haekchen
 support: https://github.com/maskiel/Haekchen/issues
 gallery: []
-releaseNotes: "Neuer Knopf „Jetzt synchronisieren“ mit Angabe, warum die App offline ist. Nach einem Netzwechsel verbindet sie sich schneller wieder. In der Android-App arbeiten Zurück-Pfeil und Zurück-Taste jetzt zuverlässig. Für die Handys gibt es eine neue Android-App, in den Einstellungen herunterladen."
+releaseNotes: "Behebt den Fehler 500 beim Synchronisieren, der auftreten konnte, wenn viele Aufgaben auf einmal geändert oder gelöscht wurden. Wartende Änderungen werden danach nachgeholt. Die Android-App 1.5.1 passt weiterhin."
 dependencies: []
 path: ""
 defaultUsername: ""
