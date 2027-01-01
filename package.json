@@ -1,0 +1,26 @@
+{
+  "name": "haekchen",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Selbst gehostete ToDo-App mit Unteraufgaben, Ketten und geteilten Listen",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "server": "node --watch server/index.mjs",
+    "dev": "vite web",
+    "test": "node --test \"server/test/*.test.mjs\"",
+    "build": "vite build web && node scripts/package-umbrel.mjs",
+    "android": "node scripts/build-android.mjs"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "preact": "^11.3.0"
+  }
+}

@@ -1,0 +1,26 @@
+manifestVersion: 1
+id: haekchen-todo
+name: Häkchen
+tagline: Aufgaben teilen, zerlegen und verketten
+icon: https://raw.githubusercontent.com/maskiel/Haekchen/main/web/public/icon.svg
+category: files
+version: "1.2.0"
+port: 4287
+description: >-
+  Private ToDo-App für bis zu fünf Personen mit geteilten Listen, Unteraufgaben als Baum
+  und Ketten: Eine Folgeaufgabe erscheint erst, wenn ihr Vorgänger erledigt ist.
+
+
+  Beim ersten Öffnen fragt Häkchen nach dem Einrichtungscode. Das ist das hier angezeigte Standardpasswort.
+developer: maskiel
+website: https://github.com/maskiel/Haekchen
+submitter: maskiel
+submission: https://github.com/maskiel/Haekchen
+repo: https://github.com/maskiel/Haekchen
+support: https://github.com/maskiel/Haekchen/issues
+gallery: []
+releaseNotes: ""
+dependencies: []
+path: ""
+defaultUsername: ""
+deterministicPassword: true

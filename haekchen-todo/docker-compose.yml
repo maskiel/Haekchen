@@ -1,0 +1,31 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: haekchen-todo_server_1
+      APP_PORT: 8080
+      # Häkchen hat eine eigene Anmeldung. Hinter dem Umbrel-Login käme die Android-App nicht durch.
+      PROXY_AUTH_ADD: "false"
+
+  server:
+    # Offizielles Node-Image für amd64 und arm64. Der Programmcode liegt fertig gebaut in hooks/app:
+    # "hooks" ist der einzige Ordner, den Umbrel auch bei Updates mitkopiert.
+    image: node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+    user: "1000:1000"
+    init: true
+    restart: on-failure
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 10s
+    working_dir: /app
+    command: ["node", "--disable-warning=ExperimentalWarning", "index.mjs"]
+    environment:
+      PORT: 8080
+      DATA_DIR: /data
+      SETUP_CODE: ${APP_PASSWORD}
+      MAX_USERS: 5
+    volumes:
+      - ${APP_DATA_DIR}/hooks/app:/app:ro
+      - ${APP_DATA_DIR}/data:/data

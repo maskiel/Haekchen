@@ -1,0 +1,7 @@
+{
+  "appId": "de.haekchen.app",
+  "appName": "Häkchen",
+  "webDir": "web/dist",
+  "server": { "androidScheme": "http", "cleartext": true },
+  "android": { "allowMixedContent": false }
+}

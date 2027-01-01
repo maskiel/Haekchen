@@ -1,0 +1,17 @@
+node_modules/
+dist/
+/data/
+*.log
+*.keystore
+keystore.properties
+local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/public/
+.idea/
+/haekchen.apk
+
+# Firebase-Dateien gehören in die Häkchen-Einstellungen, nicht ins Repository
+google-services.json
+*firebase-adminsdk*.json
