@@ -19,11 +19,17 @@ In der Weboberfläche unter Einstellungen → „Android-App herunterladen“. A
 
 Aus anderen Apps lässt sich Text oder ein Link über „Teilen → Häkchen“ als Aufgabe speichern. Ohne Verbindung arbeitet die App weiter und gleicht später ab.
 
+## Löschen und Notizen
+
+Am Handy löscht Wischen nach links eine Aufgabe samt Unteraufgaben, „Rückgängig“ holt sie zurück. Am besten in der Mitte der Zeile ansetzen, denn vom Bildschirmrand aus bedeutet die Geste in Android „Zurück“.
+
+In den Details steht unter dem Titel das Feld „Notizen“ für Links und Erklärungen. Links daraus erscheinen antippbar darunter, die erste Zeile auch in der Liste. Gespeichert wird beim Verlassen des Felds.
+
 ## Gruppen und Sortieren
 
 Das Ordnersymbol neben „Neue Liste“ legt eine Gruppe an, etwa „Urlaub“, und ordnet ihr Listen zu. Gruppen lassen sich zuklappen und gelten nur für das eigene Konto, auch bei geteilten Listen. Beim Auflösen bleiben die Listen erhalten.
 
-Das Sortiersymbol über einer Liste zeigt ihre Aufgaben alphabetisch oder nach Fälligkeit. Die eigene Reihenfolge bleibt dabei gespeichert, Unteraufgaben behalten ihre Reihenfolge. Die Auswahl gilt je Liste und Gerät.
+Das Sortiersymbol über einer Liste zeigt ihre Aufgaben alphabetisch oder nach Fälligkeit, auch die erledigten. Die eigene Reihenfolge bleibt dabei gespeichert, Unteraufgaben behalten ihre Reihenfolge. Die Auswahl gilt je Liste und Gerät.
 
 ## Tags
 

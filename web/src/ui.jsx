@@ -55,6 +55,55 @@ export function Dialog({ title, onClose, children, wide }) {
   )
 }
 
+/** Löschen durch Wischen nach links, nur per Finger. Senkrechtes Scrollen bleibt beim Browser (touch-action). */
+export function Swipe({ onDelete, children }) {
+  const box = useRef(), g = useRef({})
+  const front = () => box.current.lastElementChild
+  const far = (way) => way > box.current.offsetWidth * 0.4
+  const reset = () => { box.current?.classList.remove('swiping', 'armed', 'settle') }
+  const end = (e, cancelled) => {
+    const s = g.current
+    if (s.id !== e.pointerId) return
+    s.id = null
+    if (!s.active) return
+    s.active = false
+    const gone = !cancelled && far(s.x - e.clientX) // Loslassposition zählt: bei Ruckeln fehlen die letzten Bewegungen
+    box.current.classList.add('settle')
+    front().style.transform = gone ? 'translateX(-100%)' : ''
+    s.timer = setTimeout(() => { if (gone) onDelete(); else reset() }, 170)
+  }
+  useEffect(() => () => clearTimeout(g.current.timer), [])
+  return (
+    <div ref={box} class="swipe"
+      onPointerDown={(e) => {
+        if (g.current.id != null) return
+        g.current.swiped = false
+        if (e.pointerType !== 'touch' || box.current.classList.contains('settle')) return
+        g.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
+      }}
+      onPointerMove={(e) => {
+        const s = g.current
+        if (s.id !== e.pointerId) return
+        const dx = e.clientX - s.x, dy = Math.abs(e.clientY - s.y)
+        if (!s.active) {
+          if (dx > 12 || (dy > 12 && dy > -dx)) { s.id = null; return }
+          if (dx > -12 || -dx < dy * 1.5) return
+          s.active = s.swiped = true
+          box.current.setPointerCapture(e.pointerId)
+          box.current.classList.add('swiping')
+        }
+        front().style.transform = `translateX(${Math.min(0, dx)}px)`
+        const armed = far(-dx)
+        if (armed !== !!s.armed) { s.armed = armed; box.current.classList.toggle('armed', armed); if (armed) navigator.vibrate?.(12) }
+      }}
+      onPointerUp={(e) => end(e, false)} onPointerCancel={(e) => end(e, true)}
+      onClickCapture={(e) => { if (g.current.swiped) { g.current.swiped = false; e.stopPropagation(); e.preventDefault() } }}>
+      <span class="swipe-hint" aria-hidden="true"><Icon name="trash" size={20} /></span>
+      {children}
+    </div>
+  )
+}
+
 /** Textfeld, das erst beim Verlassen speichert und Änderungen von außen übernimmt. */
 export function LazyText({ value, onSave, multiline, ...rest }) {
   const ref = useRef(), latest = useRef()
@@ -67,6 +116,13 @@ export function LazyText({ value, onSave, multiline, ...rest }) {
   }
   // Auch sichern, wenn das Feld mit geöffneter Tastatur verschwindet.
   useEffect(() => { const el = ref.current; return () => { if (el.value !== latest.current.value) latest.current.onSave(el.value) } }, [])
+  // Beim Wechsel in eine andere App, etwa um einen Link zu kopieren, schon Getipptes sichern.
+  useEffect(() => {
+    if (!multiline || rest.single) return
+    const f = () => document.hidden && commit()
+    document.addEventListener('visibilitychange', f)
+    return () => document.removeEventListener('visibilitychange', f)
+  }, [])
   const Tag = multiline ? 'textarea' : 'input'
   return <Tag ref={ref} rows={multiline ? 1 : undefined} onInput={fit} onBlur={commit}
     onKeyDown={(e) => { if (e.key === 'Enter' && (!multiline || rest.single)) { e.preventDefault(); ref.current.blur() } }} {...rest} />

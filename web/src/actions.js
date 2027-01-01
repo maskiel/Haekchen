@@ -13,6 +13,11 @@ export function toggle(ix, task) {
   if (!task.done) showToast(next ? `Erledigt. Weiter mit „${next.title}“` : subs ? `Erledigt, mit ${subs} ${subs === 1 ? 'Unteraufgabe' : 'Unteraufgaben'}` : 'Erledigt', () => dispatch(change.undo))
 }
 
+/** Wischen: sagt dazu, wie viele Unteraufgaben mit verschwinden. */
+export function removeWithSubs(ix, task) {
+  const n = m.descendants(ix, task.id).length
+  remove(ix, [task.id], n ? `Gelöscht, mit ${n} ${n === 1 ? 'Unteraufgabe' : 'Unteraufgaben'}` : undefined)
+}
 export function remove(ix, ids, text = 'Aufgabe gelöscht') { withUndo(m.deleteTasks(ix, ids), text) }
 
 const parse = (ix, listId, raw) => {

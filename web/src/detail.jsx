@@ -18,6 +18,7 @@ export function Detail({ ctx, task, onClose, focusSub }) {
   const parentChoices = state.tasks.filter((t) => t.listId === task.listId && !blocked.has(t.id) && (!t.done || t.id === task.parentId)
     && ![t, ...m.ancestors(ix, t)].some((a) => chained.has(a.id)))
   const label = (t) => [...m.ancestors(ix, t).reverse(), t].map((x) => x.title).join(' › ').slice(0, 90)
+  const links = m.noteLinks(task.note ?? '')
   const creator = state.users.find((u) => u.id === task.createdBy)
   const set = (fields) => act.patch(task.id, fields)
   const sorted = !parents.length && !!ctx.sorts[task.listId] // dann hätte Verschieben keine sichtbare Wirkung
@@ -40,6 +41,20 @@ export function Detail({ ctx, task, onClose, focusSub }) {
           <LazyText multiline single class={task.done ? 'title-input is-done' : 'title-input'} aria-label="Titel" maxlength={500} value={task.title}
             onSave={(v) => (v.trim() ? set({ title: v.replace(/\s*\n\s*/g, ' ').trim() }) : false)} />
           <IconButton icon="star" active={task.important} label="Wichtig" onClick={() => set({ important: !task.important })} />
+        </section>
+
+        <section class="card">
+          <h3><Icon name="note" size={17} />Notizen</h3>
+          <LazyText multiline class="plain note" aria-label="Notizen" placeholder="Links, Zusatzinfos, Erklärungen …" maxlength={20000} value={task.note} onSave={(note) => set({ note })} />
+          {links.length > 0 && <div class="note-links">{links.map((l) => <a key={l} href={l} target="_blank" rel="noreferrer noopener"><Icon name="link" size={15} /><span>{l.replace(/^https?:\/\/(www\.)?/i, '')}</span></a>)}</div>}
+          <div class="line">
+            <LazyText class="plain" aria-label="Link" placeholder="Hauptlink, in der Liste antippbar" inputmode="url" autocapitalize="off" maxlength={2000} value={task.link} onSave={(v) => {
+              const link = m.normalizeLink(v)
+              if (link === null) { showToast('Das sieht nicht nach einem Link aus.'); return false }
+              set({ link })
+            }} />
+            {task.link && <a class="open-link" href={task.link} target="_blank" rel="noreferrer noopener" title={linkLabel(task.link)}>Öffnen</a>}
+          </div>
         </section>
 
         <section class="card">
@@ -79,19 +94,6 @@ export function Detail({ ctx, task, onClose, focusSub }) {
             </div>
           ))}
           <AddTask small tags={listTags} placeholder="Danach kommt …" onAdd={(raw) => act.addFollower(ix, task, raw)} />
-        </section>
-
-        <section class="card">
-          <h3><Icon name="link" size={17} />Link und Info</h3>
-          <div class="line">
-            <LazyText class="plain" aria-label="Link" placeholder="Link einfügen" inputmode="url" autocapitalize="off" maxlength={2000} value={task.link} onSave={(v) => {
-              const link = m.normalizeLink(v)
-              if (link === null) { showToast('Das sieht nicht nach einem Link aus.'); return false }
-              set({ link })
-            }} />
-            {task.link && <a class="open-link" href={task.link} target="_blank" rel="noreferrer noopener" title={linkLabel(task.link)}>Öffnen</a>}
-          </div>
-          <LazyText multiline class="plain note" aria-label="Notiz" placeholder="Notiz hinzufügen" maxlength={20000} value={task.note} onSave={(note) => set({ note })} />
         </section>
 
         <section class="card">

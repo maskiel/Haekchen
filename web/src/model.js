@@ -148,6 +148,16 @@ export function sortTasks(tasks, mode) {
 /** Schlüssel für „Ohne Tag“ im Filter. */
 export const UNTAGGED = ''
 export const tagKey = (tag) => tag.toLowerCase()
+/** Links aus einem Notiztext, ohne angehängte Satzzeichen und Doppelte. */
+export function noteLinks(text) {
+  const found = (text.match(/\b(?:https?:\/\/|www\.)[^\s<>"„“”]+/gi) ?? []).map((raw) => {
+    let l = raw.replace(/[.,;:!?'*\]}]+$/, '')
+    while (l.endsWith(')') && l.split(')').length > l.split('(').length) l = l.slice(0, -1).replace(/[.,;:!?]+$/, '')
+    return /^www\./i.test(l) ? 'https://' + l : l
+  })
+  return [...new Set(found)].filter((l) => URL.canParse(l)).slice(0, 20)
+}
+
 export const tagsOf = (t) => t.tags ?? [] // zwischengespeicherte Stände vor 1.2.0 kennen keine Tags
 
 /** Alle Tags einer Liste, alphabetisch, ohne Dubletten in anderer Schreibweise. */

@@ -102,7 +102,7 @@ function ListView({ ctx: base, list, onBack, onEdit }) {
   const allOpen = roots.filter((t) => !t.done && (ctx.showWaiting || !m.isWaiting(ix, t)))
   const sort = ctx.sorts[list.id] ?? '', setSort = (v) => ctx.setSorts({ ...ctx.sorts, [list.id]: v || undefined })
   const open = m.sortTasks(allOpen.filter(ctx.visible), sort), hidden = allOpen.length - open.length
-  const done = roots.filter((t) => t.done && ctx.visible(t)).sort((a, b) => b.doneAt - a.doneAt)
+  const done = m.sortTasks(roots.filter((t) => t.done && ctx.visible(t)).sort((a, b) => b.doneAt - a.doneAt), sort) // ohne Auswahl und bei Gleichstand: zuletzt Erledigtes zuerst
   const waiting = state.tasks.filter((t) => t.listId === list.id && m.isWaiting(ix, t)).length
   const people = list.members.map((id) => state.users.find((u) => u.id === id)).filter(Boolean)
   return (

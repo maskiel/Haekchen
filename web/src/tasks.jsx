@@ -1,7 +1,7 @@
 import { useRef, useState } from 'preact/hooks'
 import * as m from './model.js'
 import * as act from './actions.js'
-import { Check, Icon, IconButton, tagColor } from './ui.jsx'
+import { Check, Icon, IconButton, Swipe, tagColor } from './ui.jsx'
 
 export function dueLabel(due) {
   const days = Math.round((new Date(due + 'T12:00') - new Date(m.isoDate() + 'T12:00')) / 864e5)
@@ -25,7 +25,7 @@ function Meta({ ctx, task, context }) {
     p.total > 0 && <span key="p">{p.done} von {p.total}</span>,
     task.due && <span key="d" class={!task.done && task.due < m.isoDate() ? 'overdue' : ''}><Icon name="calendar" size={13} />{dueLabel(task.due)}</span>,
     task.link && <a key="l" href={task.link} target="_blank" rel="noreferrer noopener" onClick={(e) => e.stopPropagation()}><Icon name="link" size={13} />{linkLabel(task.link)}</a>,
-    task.note && <span key="n"><Icon name="note" size={13} />Notiz</span>,
+    task.note && <span key="n" class="note-hint"><Icon name="note" size={13} /><span>{task.note.trim().split('\n')[0].slice(0, 120) || 'Notiz'}</span></span>,
     next?.length > 0 && <span key="f" title={next.map((t) => t.title).join(' → ')}><Icon name="chain" size={13} />{next.length === 1 ? `danach: ${next[0].title}` : `${next.length} folgen`}</span>,
     task.done && list?.members.length > 1 && task.doneBy && <span key="b">von {state.users.find((u) => u.id === task.doneBy)?.name ?? 'jemandem'}</span>,
   ].filter(Boolean)
@@ -35,7 +35,7 @@ function Meta({ ctx, task, context }) {
 export function TaskRow({ ctx, task, context, toggleKids, open, kids }) {
   const waiting = m.isHidden(ctx.ix, task)
   return (
-    <div class={`row ${task.done ? 'is-done' : ''} ${waiting ? 'is-waiting' : ''} ${ctx.taskId === task.id ? 'selected' : ''}`} onClick={() => ctx.openTask(task.id)}>
+    <Swipe onDelete={() => act.removeWithSubs(ctx.ix, task)}><div class={`row ${task.done ? 'is-done' : ''} ${waiting ? 'is-waiting' : ''} ${ctx.taskId === task.id ? 'selected' : ''}`} onClick={() => ctx.openTask(task.id)}>
       {waiting ? <span class="check waiting" title="Wartet noch"><Icon name="clock" size={14} /></span>
         : <Check done={task.done} title={task.title} onToggle={() => act.toggle(ctx.ix, task)} />}
       <div class="row-text">
@@ -44,7 +44,7 @@ export function TaskRow({ ctx, task, context, toggleKids, open, kids }) {
       </div>
       {kids && <IconButton icon="chevron" class={`twist ${open ? 'open' : ''}`} label={open ? 'Unteraufgaben einklappen' : 'Unteraufgaben ausklappen'} onClick={(e) => { e.stopPropagation(); toggleKids() }} />}
       <IconButton icon="star" active={task.important} label={task.important ? 'Nicht mehr wichtig' : 'Als wichtig markieren'} onClick={(e) => { e.stopPropagation(); act.patch(task.id, { important: !task.important }) }} />
-    </div>
+    </div></Swipe>
   )
 }
 

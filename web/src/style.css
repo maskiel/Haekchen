@@ -90,6 +90,10 @@ ul { list-style: none; padding: 0 }
 .add-btn { color: #fff; background: var(--hue); padding: 7px 13px; border-radius: 7px; font-weight: 600; font-size: 13.5px }
 .add.small { box-shadow: none; padding: 0 6px 0 11px; background: none } .add.small input { height: 40px }
 
+.note-hint { max-width: 100% } .note-hint span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.swipe { position: relative; border-radius: 9px } .swipe > .row { touch-action: pan-y pinch-zoom } .swipe-hint { display: none; position: absolute; inset: 0 18px 0 auto; align-items: center; color: #fff; transition: scale .15s }
+.swiping { overflow: hidden; background: color-mix(in srgb, #b8263a 55%, var(--soft)) } .swiping.armed { background: #b8263a } .swiping .swipe-hint { display: flex } .armed .swipe-hint { scale: 1.25 } .settle > .row { transition: transform .16s ease-out }
+
 /* Tags */
 .tag { background: var(--tint); color: var(--accent); border-radius: 5px; padding: 0 6px; font-weight: 600; margin-right: -6px }
 .tag-bar { display: flex; align-items: center; gap: 6px; padding: 0 28px 10px; overflow-x: auto; flex: none; scrollbar-width: none } .tag-pick, .tag-suggest { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 4px 4px }
@@ -121,7 +125,8 @@ ul { list-style: none; padding: 0 }
 .mini { display: flex; align-items: center; min-height: 38px } .mini > button:not(.check, .icon-btn) { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 4px } .arrow { font-size: 12.5px; color: var(--soft); padding: 0 4px 0 6px }
 .line { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 4px } .line > span { width: 74px; color: var(--soft); font-size: 13.5px; flex: none }
 .line select { flex: 1; min-width: 0 } select, input[type=date] { height: 36px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); padding: 0 7px }
-.plain { width: 100%; min-width: 0; border: 0; background: none; outline: 0; padding: 8px 2px; border-bottom: 1px solid var(--line) } .plain:focus { border-color: var(--accent) } .note { resize: none; min-height: 60px; margin: 4px; width: calc(100% - 8px); border: 0; overflow: hidden }
+.plain { width: 100%; min-width: 0; border: 0; background: none; outline: 0; padding: 8px 2px; border-bottom: 1px solid var(--line) } .plain:focus { border-color: var(--accent) } .note { resize: none; min-height: 92px; margin: 2px 4px 6px; width: calc(100% - 8px); border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 8px 10px; overflow: hidden }
+.note-links { display: grid; gap: 2px; margin: 0 4px 4px } .note-links a { display: flex; align-items: center; gap: 7px; min-height: 38px; min-width: 0; color: var(--accent); text-decoration: none } .note-links span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .note-links a:hover { text-decoration: underline }
 ::placeholder { color: var(--soft); opacity: 1 }
 .open-link { color: #fff; background: var(--hue); text-decoration: none; padding: 6px 12px; border-radius: 7px; font-size: 13.5px; font-weight: 600 }
 .chips { flex-wrap: wrap } .chips > button:not(.icon-btn) { padding: 7px 12px; border: 1px solid var(--line); border-radius: 7px; font-size: 13.5px } .chips .on { background: var(--tint); border-color: var(--accent) !important }

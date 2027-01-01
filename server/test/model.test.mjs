@@ -115,3 +115,9 @@ test('Sortieren ändert nur die Anzeige', () => {
   assert.equal(names('due'), 'Box 10,Zucker,Box 2,äpfel')
   assert.equal(names(undefined), 'Zucker,äpfel,Box 10,Box 2')
 })
+
+test('Links in Notizen', () => {
+  assert.deepEqual(m.noteLinks('Siehe https://a.de/x?y=1, (www.b.de) und https://de.wikipedia.org/wiki/Ei_(Huhn).\nhttps://a.de/x?y=1 javascript:alert(1)'),
+    ['https://a.de/x?y=1', 'https://www.b.de', 'https://de.wikipedia.org/wiki/Ei_(Huhn)'])
+  assert.deepEqual(m.noteLinks('ohne Link'), [])
+})
