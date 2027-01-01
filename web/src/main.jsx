@@ -2,7 +2,7 @@ import { render } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import * as m from './model.js'
 import * as act from './actions.js'
-import { hideToast, isNative, showToast, start, usePref, useStore } from './store.js'
+import { hideToast, isNative, showToast, start, syncNow, usePref, useStore } from './store.js'
 import { Avatar, Icon, IconButton } from './ui.jsx'
 import { AddTask, Branch, TagBar, TaskRow, TreeView } from './tasks.jsx'
 import { Detail } from './detail.jsx'
@@ -11,17 +11,28 @@ import { ImportDialog } from './import.jsx'
 import { Login } from './login.jsx'
 import './style.css'
 
-// Navigation über den Hash, damit die Zurück-Taste auf Android wie erwartet arbeitet.
+// Navigation über den Hash. Im Browser dient dessen Verlauf für „Zurück“. Die Android-App führt ihn selbst,
+// weil die WebView Einträge nach dem Start nicht zuverlässig übernimmt.
+const trail = []
 const parseHash = () => { const [, view, taskId] = /^#\/([\w-]+)(?:\/([\w-]+))?/.exec(location.hash) ?? []; return { view, taskId } }
 function useRoute() {
   const [route, set] = useState(parseHash)
   useEffect(() => { const f = () => set(parseHash()); addEventListener('popstate', f); addEventListener('hashchange', f); return () => { removeEventListener('popstate', f); removeEventListener('hashchange', f) } }, [])
   const go = (hash, replace) => {
-    if (replace) history.replaceState(history.state, '', hash)
+    if (isNative && !replace) trail.push(location.hash || '#/')
+    if (isNative || replace) history.replaceState(history.state, '', hash)
     else history.pushState({ pushed: true }, '', hash)
     set(parseHash())
   }
-  const back = (hash) => (history.state?.pushed ? history.back() : go(hash, true))
+  const back = (hash) => (isNative ? go(trail.pop() ?? hash, true) : history.state?.pushed ? history.back() : go(hash, true))
+  // Zurück-Taste der App (MainActivity): true heißt, hier gab es noch etwas zu schließen.
+  if (isNative) globalThis.haekchenBack = () => {
+    const dialog = [...document.querySelectorAll('dialog[open]')].pop()
+    if (dialog) dialog.dispatchEvent(new Event('cancel', { cancelable: true }))
+    else if (route.view) back(route.taskId ? `#/${route.view}` : '#/')
+    else return false
+    return true
+  }
   return { ...route, go, back }
 }
 const isWide = () => matchMedia('(min-width: 800px)').matches
@@ -37,7 +48,7 @@ function smartTasks(ctx, view) {
   return open.filter((t) => t.due).sort((a, b) => a.due.localeCompare(b.due))
 }
 
-function Sidebar({ ctx, view, onOpen, onNew, onNewGroup, onEditGroup, closedGroups, setClosedGroups, onSettings, query, setQuery, online, pending }) {
+function Sidebar({ ctx, view, onOpen, onNew, onNewGroup, onEditGroup, closedGroups, setClosedGroups, onSettings, query, setQuery, online, pending, busy }) {
   const { state, ix } = ctx
   const me = state.users.find((u) => u.id === state.me)
   const item = (id, name, color, icon, count, extra) => (
@@ -61,6 +72,7 @@ function Sidebar({ ctx, view, onOpen, onNew, onNewGroup, onEditGroup, closedGrou
   return (
     <nav class="sidebar" aria-label="Listen">
       <button class="profile" onClick={onSettings}><Avatar user={me} size={34} /><span>{me.name}<small>{!online ? `Offline${pending ? `, ${pending} ungesendet` : ''}` : 'Einstellungen'}</small></span><Icon name={online ? 'gear' : 'offline'} size={18} /></button>
+      {!online && <button class="sync-now" disabled={busy} onClick={syncNow}>{busy ? 'Wird abgeglichen …' : 'Jetzt synchronisieren'}</button>}
       <label class="search"><Icon name="search" size={17} /><input type="search" placeholder="Suchen" aria-label="Aufgaben suchen" value={query} onInput={(e) => setQuery(e.target.value)} /></label>
       <div class="nav-scroll">
         {Object.entries(SMART).map(([id, s]) => item(id, s.name, s.color, <Icon name={s.icon} />, smartTasks(ctx, id).length))}
@@ -163,7 +175,7 @@ function ShareDialogBar({ ctx, text, onDone }) {
 }
 
 function App() {
-  const { state, token, server, online, pending, toast } = useStore()
+  const { state, token, server, online, pending, toast, status } = useStore()
   const route = useRoute()
   const [query, setQuery] = useState('')
   const [dialog, setDialog] = useState(null)
@@ -194,7 +206,7 @@ function App() {
   })
 
   if (!token || server === null) return <Login server={server} />
-  if (!state) return <main class="login"><p class="muted">{online ? 'Aufgaben werden geladen …' : 'Der Server ist gerade nicht erreichbar. Neuer Versuch läuft.'}</p></main>
+  if (!state) return <main class="login"><div><p class="muted">{online || status.busy ? 'Aufgaben werden geladen …' : status.reason}</p>{!online && <button class="secondary" disabled={status.busy} onClick={syncNow}>Jetzt synchronisieren</button>}</div></main>
 
   const ix = m.indexTasks(state.tasks)
   const known = route.view && (SMART[route.view] || state.lists.some((l) => l.id === route.view))
@@ -210,7 +222,7 @@ function App() {
 
   return (
     <div class={`app ${showMain ? 'show-main' : ''} ${task ? 'show-detail' : ''}`} data-color={color}>
-      <Sidebar ctx={ctx} view={known || isWide() ? view : null} query={query} setQuery={setQuery} online={online} pending={pending}
+      <Sidebar ctx={ctx} view={known || isWide() ? view : null} query={query} setQuery={setQuery} online={online} pending={pending} busy={status.busy}
         onOpen={(id) => { setQuery(''); openList(id) }} onNew={() => setDialog('new')} onNewGroup={() => setDialog({ group: null })} onEditGroup={(group) => setDialog({ group })} closedGroups={closedGroups} setClosedGroups={setClosedGroups} onSettings={() => setDialog('settings')} />
       <main class="main">
         {query.length > 1 ? <SearchView ctx={ctx} query={query} onBack={toLists} />

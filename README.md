@@ -17,7 +17,7 @@ Installation ohne GitHub und Zugriff über DynDNS: [INSTALLATION.md](INSTALLATIO
 
 In der Weboberfläche unter Einstellungen → „Android-App herunterladen“. Android fragt einmalig, ob der Browser Apps installieren darf. Danach Serveradresse eingeben und anmelden, am einfachsten mit „Weiteres Gerät verbinden“ im Browser.
 
-Aus anderen Apps lässt sich Text oder ein Link über „Teilen → Häkchen“ als Aufgabe speichern. Ohne Verbindung arbeitet die App weiter und gleicht später ab.
+Aus anderen Apps lässt sich Text oder ein Link über „Teilen → Häkchen“ als Aufgabe speichern. Ohne Verbindung arbeitet die App weiter und gleicht später ab. Von Hand geht das mit „Jetzt synchronisieren“ in den Einstellungen, dort stehen auch der letzte Abgleich und der Grund, falls die App offline ist.
 
 ## Löschen und Notizen
 

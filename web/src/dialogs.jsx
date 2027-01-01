@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import * as m from './model.js'
 import * as act from './actions.js'
-import { api, dispatch, isNative, logout, pushWanted, setPushWanted, showToast } from './store.js'
+import { api, dispatch, isNative, logout, pushWanted, setPushWanted, showToast, syncNow, useStore } from './store.js'
 import { Avatar, Dialog, Icon, IconButton } from './ui.jsx'
 
 const COLORS = ['blue', 'indigo', 'purple', 'pink', 'red', 'orange', 'green', 'teal']
@@ -185,6 +185,22 @@ function PushSetup({ state, attempt }) {
   )
 }
 
+function when(at) {
+  const d = new Date(at), time = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+  return m.isoDate(d) === m.isoDate() ? `heute um ${time}` : `am ${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} um ${time}`
+}
+function SyncStatus() {
+  const { online, pending, status } = useStore()
+  return <>
+    <h3>Synchronisierung</h3>
+    <div class="sync-state" role="status">
+      <p>{status.busy ? 'Wird abgeglichen …' : !online ? <><strong>Offline.</strong> {status.reason}</> : pending ? 'Änderungen werden übertragen …' : 'Alles ist abgeglichen.'}</p>
+      <small>{status.at ? `Zuletzt abgeglichen ${when(status.at)}` : 'Noch nicht abgeglichen'}{pending > 0 && `, ${pending} ${pending === 1 ? 'Änderung wartet' : 'Änderungen warten'} auf diesem Gerät`}</small>
+    </div>
+    <button class="secondary" disabled={status.busy} onClick={syncNow}>Jetzt synchronisieren</button>
+  </>
+}
+
 export function SettingsDialog({ ctx, server, onClose, onImport }) {
   const { state } = ctx
   const me = state.users.find((u) => u.id === state.me)
@@ -198,8 +214,10 @@ export function SettingsDialog({ ctx, server, onClose, onImport }) {
   const origin = server || location.origin
   const attempt = async (fn) => { setError(''); try { await fn() } catch (e) { setError(e.message) } }
   const loadDevices = () => attempt(async () => setDevices(await api('GET', '/api/devices')))
+  const { online } = useStore()
+  // Scheitert das Laden, steht der Grund schon unter „Synchronisierung“.
+  useEffect(() => { if (online) api('GET', '/api/devices').then(setDevices, () => {}) }, [online])
   useEffect(() => {
-    loadDevices()
     if (!isNative) fetch('/haekchen.apk', { method: 'HEAD' }).then((r) => setHasApk(r.ok), () => {})
   }, [])
   const chooseTheme = (t) => {
@@ -212,6 +230,8 @@ export function SettingsDialog({ ctx, server, onClose, onImport }) {
     <Dialog title="Einstellungen" onClose={onClose} wide>
       {error && <p class="error" role="alert">{error}</p>}
       <div class="person me"><Avatar user={me} size={40} /><span>{me.name}<small>{me.admin ? 'Administrator' : 'Benutzer'}</small></span><button class="text-btn" onClick={logout}>Abmelden</button></div>
+
+      <SyncStatus />
 
       <h3>Darstellung</h3>
       <div class="segments">{[['', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([v, l]) => <button key={v} aria-pressed={theme === v} onClick={() => chooseTheme(v)}>{l}</button>)}</div>

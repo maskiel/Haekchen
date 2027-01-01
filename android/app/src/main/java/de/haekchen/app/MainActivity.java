@@ -76,8 +76,9 @@ public class MainActivity extends BridgeActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (web.canGoBack()) web.goBack();
-                else moveTaskToBack(true);
+                web.evaluateJavascript("!!globalThis.haekchenBack?.()", handled -> {
+                    if (!"true".equals(handled)) moveTaskToBack(true);
+                });
             }
         });
     }

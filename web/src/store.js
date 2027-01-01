@@ -24,22 +24,29 @@ export function useStore() {
     return () => listeners.delete(l)
   }, [])
   view ??= cache && outbox.reduce(reduce, cache.state)
-  return { state: view, token, server, online, pending: outbox.length, toast }
+  return { state: view, token, server, online, pending: outbox.length, toast, status }
 }
 
 export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status }
 }
 
-export async function api(method, path, body, base = server) {
-  let r
+export async function api(method, path, body, base = server, { ctrl = new AbortController(), wait = 20000 } = {}) {
+  let r, timeout = false
+  const stop = () => { timeout = true; ctrl.abort() }
+  let timer = setTimeout(stop, wait)
+  const failed = () => { clearTimeout(timer); return Object.assign(new ApiError('Der Server ist gerade nicht erreichbar.', 0), { timeout }) }
   try {
     r = await fetch(base + path, {
       method, headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(body && { 'Content-Type': 'application/json' }) },
-      body: body && JSON.stringify(body), signal: AbortSignal.timeout(20000),
+      body: body && JSON.stringify(body), signal: ctrl.signal,
     })
-  } catch { throw new ApiError('Der Server ist gerade nicht erreichbar.', 0) }
+  } catch { throw failed() }
+  clearTimeout(timer)
+  timer = setTimeout(stop, 30000) // große Listen dürfen bei langsamem Netz länger laden
   const data = await r.json().catch(() => null)
+  if (ctrl.signal.aborted) throw failed()
+  clearTimeout(timer)
   if (r.status === 401 && token) { clearSession(); throw new ApiError('Bitte neu anmelden.', 401) }
   if (!r.ok || !data) throw new ApiError(data?.error ?? 'Der Server antwortet nicht wie erwartet.', r.status || 500)
   return data
@@ -85,7 +92,8 @@ export async function logout() {
 }
 
 // ---------- Abgleich ----------
-let running = false, again = false, retry = null
+let job = null, retry = null, failures = 0
+let status = { at: load('syncedAt', null), reason: '', busy: false }
 
 export function dispatch(ops) {
   if (!ops.length) return
@@ -96,35 +104,63 @@ export function dispatch(ops) {
   sync()
 }
 
+/** Warum der Abgleich scheitert, in Worten für die Anzeige. */
+function reasonFor(e) {
+  if (navigator.onLine === false) return 'Dieses Gerät meldet keine Internetverbindung.'
+  if (e.timeout) return 'Der Server antwortet nicht.'
+  if (!e.status) return 'Der Server ist nicht erreichbar.'
+  if (e.status >= 502 && e.status <= 504) return `Die Adresse antwortet, aber Häkchen dahinter nicht (Fehler ${e.status}).`
+  return `${e.message} (Fehler ${e.status})`
+}
+
 export async function sync() {
   if (!token || server === null) return
-  if (running) { again = true; return }
-  running = true
+  if (job) { job.again = true; return }
+  const mine = (job = { ctrl: new AbortController(), started: Date.now() })
   const sent = outbox
   const forToken = token
+  clearTimeout(retry)
   try {
-    const r = await api('POST', '/api/sync', { ops: sent, version: cache?.version })
+    // Antwortet der Server nicht bald, hängt meist die Verbindung, etwa nach einem Netzwechsel.
+    const r = await api('POST', '/api/sync', { ops: sent, version: cache?.version }, server, { ctrl: mine.ctrl, wait: sent.length > 200 ? 30000 : 10000 })
     if (token !== forToken) return
     if (r.state) cache = { version: r.version, state: r.state }
     outbox = outbox.slice(sent.length)
     view = null
     online = true
+    failures = 0
+    status = { at: Date.now(), reason: '', busy: false }
     save('outbox', outbox)
+    save('syncedAt', status.at)
     if (r.state) save('cache', cache)
     syncNative()
     if (r.errors.length) showToast(r.errors[0])
     emit()
   } catch (e) {
-    if (e.status !== 401) {
-      online = false
+    if (e.status !== 401 && !mine.restart) {
+      // Ein einzelner Aussetzer gilt noch nicht als offline, außer es wurde von Hand angestoßen.
+      const quick = ++failures === 1 && !status.busy
+      if (!quick) online = false
+      status = { ...status, reason: reasonFor(e), busy: false }
       emit()
-      clearTimeout(retry)
-      retry = setTimeout(sync, 10000)
+      retry = setTimeout(sync, quick ? 1500 : 10000)
     }
   } finally {
-    running = false
-    if (again) { again = false; sync() }
+    job = null
+    if (mine.again) sync()
   }
+}
+
+/** Hängende Verbindungen verwerfen und sofort neu abgleichen. */
+function reconnect() {
+  if (!token || server === null) return
+  if (job) { job.restart = job.again = true; job.ctrl.abort() } else sync()
+  listen()
+}
+export function syncNow() {
+  status = { ...status, busy: true }
+  emit()
+  reconnect()
 }
 
 let streamAbort = null
@@ -140,7 +176,9 @@ async function listen() {
       if (!r.ok) throw 0
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader()
       for (let buf = ''; ; ) {
-        const { value, done } = await reader.read()
+        // Der Server meldet sich alle 25 Sekunden. Bleibt das aus, ist die Verbindung tot.
+        const dead = setTimeout(() => reader.cancel().catch(() => {}), 60000)
+        const { value, done } = await reader.read().finally(() => clearTimeout(dead))
         if (done) break
         delay = 1000
         buf += value
@@ -158,8 +196,13 @@ async function listen() {
 export function start() {
   if (token && server !== null) { sync(); listen() }
   const wake = () => { if (document.visibilityState === 'visible') sync() }
-  document.addEventListener('visibilitychange', wake)
-  addEventListener('online', wake)
+  let hiddenAt = 0
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hiddenAt = Date.now()
+    else if (Date.now() - hiddenAt > 30000) reconnect() // im Hintergrund kappt Android gern die Verbindung
+    else sync()
+  })
+  addEventListener('online', reconnect)
   setInterval(wake, 60000)
 }
 
