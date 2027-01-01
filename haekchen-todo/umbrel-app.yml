@@ -4,7 +4,7 @@ name: Häkchen
 tagline: Aufgaben teilen, zerlegen und verketten
 icon: https://raw.githubusercontent.com/maskiel/Haekchen/main/web/public/icon.svg
 category: files
-version: "1.2.0"
+version: "1.3.0"
 port: 4287
 description: >-
   Private ToDo-App für bis zu fünf Personen mit geteilten Listen, Unteraufgaben als Baum
@@ -19,7 +19,7 @@ submission: https://github.com/maskiel/Haekchen
 repo: https://github.com/maskiel/Haekchen
 support: https://github.com/maskiel/Haekchen/issues
 gallery: []
-releaseNotes: ""
+releaseNotes: "Import aus Microsoft To Do im Webinterface, unter Einstellungen. Die Android-App bleibt unverändert."
 dependencies: []
 path: ""
 defaultUsername: ""

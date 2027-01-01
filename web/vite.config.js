@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  // Der Import aus Microsoft To Do gehört nur ins Webinterface, siehe scripts/build-android.mjs.
+  define: { __APP__: JSON.stringify(process.env.HAEKCHEN_APP === '1') },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   // Feste Dateinamen, weil Umbrel beim Update alte Dateien nicht entfernt.
   build: {

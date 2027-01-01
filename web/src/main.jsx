@@ -7,6 +7,7 @@ import { Avatar, Icon, IconButton } from './ui.jsx'
 import { AddTask, Branch, TagBar, TaskRow, TreeView } from './tasks.jsx'
 import { Detail } from './detail.jsx'
 import { ListDialog, SettingsDialog } from './dialogs.jsx'
+import { ImportDialog } from './import.jsx'
 import { Login } from './login.jsx'
 import './style.css'
 
@@ -198,7 +199,8 @@ function App() {
       {task && <Detail key={task.id} ctx={ctx} task={task} focusSub={focusSub} onClose={() => route.back(`#/${view}`)} />}
       {dialog === 'new' && <ListDialog ctx={ctx} onClose={() => setDialog(null)} onCreated={(id) => openList(id)} />}
       {dialog === 'edit' && list && <ListDialog ctx={ctx} list={list} onClose={() => setDialog(null)} />}
-      {dialog === 'settings' && <SettingsDialog ctx={ctx} server={server} onClose={() => setDialog(null)} />}
+      {dialog === 'settings' && <SettingsDialog ctx={ctx} server={server} onClose={() => setDialog(null)} onImport={() => setDialog('import')} />}
+      {!__APP__ && dialog === 'import' && <ImportDialog onClose={() => setDialog(null)} onOpenList={(id) => openList(id)} />}
       {incoming && <ShareDialogBar ctx={ctx} text={incoming} onDone={(id) => { setIncoming(null); if (id) openList(id) }} />}
       {toast && <div class="toast" role="status" key={toast.key}><span>{toast.text}</span>{toast.undo && <button onClick={() => { toast.undo(); hideToast() }}>Rückgängig</button>}</div>}
     </div>

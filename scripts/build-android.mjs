@@ -16,7 +16,7 @@ if (!existsSync('android/keystore.properties')) {
   writeFileSync('android/keystore.properties', `storeFile=haekchen.keystore\nstorePassword=${pw}\nkeyAlias=haekchen\nkeyPassword=${pw}\n`)
   console.log('Neuer Signaturschlüssel angelegt: android/haekchen.keystore und android/keystore.properties bitte sichern.')
 }
-execSync('npx vite build web && npx cap copy android', { stdio: 'inherit' })
+execSync('npx vite build web && npx cap copy android', { stdio: 'inherit', env: { ...process.env, HAEKCHEN_APP: '1' } })
 const gradle = process.platform === 'win32' ? '.\\gradlew.bat' : './gradlew'
 execSync(`${gradle} assembleRelease --console=plain -q -PappVersionName=${version} -PappVersionCode=${a * 10000 + b * 100 + c}`,
   { cwd: 'android', stdio: 'inherit', env: { ...process.env, JAVA_HOME: jdk, ANDROID_HOME: sdk } })

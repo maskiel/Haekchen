@@ -29,6 +29,10 @@ Beim Eintragen `#` und den Namen tippen, etwa `Milch #LIDL`, oder in den Details
 
 „Ohne Tag“ filtert genauso die Aufgaben ohne Tag. Neue Aufgaben bekommen den Tag, nach dem gerade gefiltert wird. Unteraufgaben erben die Tags der Hauptaufgabe. Tags gelten für alle Mitglieder der Liste, der Filter nur für das eigene Gerät. Ein Tag verschwindet, wenn ihn keine Aufgabe mehr trägt, auch keine erledigte.
 
+## Umzug von Microsoft To Do
+
+Im Webinterface unter Einstellungen → „Aus Microsoft To Do importieren“, mit Anleitung im Dialog. Übernommen werden Listen, Aufgaben, Schritte (als Unteraufgaben), Notizen, Fälligkeit, Wichtig und Kategorien (als Tags). Nicht übernommen werden Erinnerungen, Wiederholungen, Dateianhänge, Freigaben und die von Hand sortierte Reihenfolge. In der Android-App gibt es diese Funktion nicht.
+
 ## Benachrichtigungen
 
 Die Android-App meldet Änderungen anderer in geteilten Listen. Dafür ist einmalig ein kostenloses Firebase-Projekt nötig: [BENACHRICHTIGUNGEN.md](BENACHRICHTIGUNGEN.md).

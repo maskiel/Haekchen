@@ -136,7 +136,7 @@ function PushSetup({ state, attempt }) {
   )
 }
 
-export function SettingsDialog({ ctx, server, onClose }) {
+export function SettingsDialog({ ctx, server, onClose, onImport }) {
   const { state } = ctx
   const me = state.users.find((u) => u.id === state.me)
   const [devices, setDevices] = useState([])
@@ -192,6 +192,11 @@ export function SettingsDialog({ ctx, server, onClose }) {
           <input name="name" required maxlength={40} placeholder="Name der Person" aria-label="Name der Person" /><button class="secondary">Einladen</button>
         </form>
         <PushSetup state={state} attempt={attempt} />
+      </>}
+
+      {!__APP__ && <>
+        <h3>Umzug</h3>
+        <button class="secondary" onClick={onImport}>Aus Microsoft To Do importieren</button>
       </>}
 
       <h3>Passwort ändern</h3>
