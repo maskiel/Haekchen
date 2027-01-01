@@ -13,6 +13,9 @@ export function ListDialog({ ctx, list, onClose, onCreated }) {
   const [name, setName] = useState(list?.name ?? '')
   const [color, setColor] = useState(list?.color ?? COLORS[state.lists.length % COLORS.length])
   const [icon, setIcon] = useState(list?.icon ?? '')
+  const groups = [...new Set(state.lists.map((l) => l.group).filter(Boolean))]
+  const [group, setGroup] = useState(list?.group ?? '')
+  const [newGroup, setNewGroup] = useState(null)
   const [confirm, setConfirm] = useState(false)
   const mine = !list || list.ownerId === state.me
   const others = state.users.filter((u) => u.id !== state.me)
@@ -21,20 +24,18 @@ export function ListDialog({ ctx, list, onClose, onCreated }) {
   const submit = (e) => {
     e.preventDefault()
     if (!name.trim()) return
-    if (list) dispatch([{ t: 'list.update', id: list.id, fields: { name: name.trim(), color, icon } }])
+    const inGroup = (newGroup ?? group).trim()
+    if (list) dispatch([{ t: 'list.update', id: list.id, fields: { name: name.trim(), color, icon, group: inGroup } }])
     else {
       const id = m.newId()
-      dispatch([{ t: 'list.create', list: { id, name: name.trim(), color, icon } }, ...shared.map((userId) => ({ t: 'list.share', id, userId, on: true }))])
+      dispatch([{ t: 'list.create', list: { id, name: name.trim(), color, icon } }, ...(inGroup ? [{ t: 'list.update', id, fields: { group: inGroup } }] : []), ...shared.map((userId) => ({ t: 'list.share', id, userId, on: true }))])
       onCreated(id)
     }
     onClose()
   }
   const isMember = (u) => (list ? list.members.includes(u.id) : shared.includes(u.id))
   const share = (u, on) => (list ? dispatch([{ t: 'list.share', id: list.id, userId: u.id, on }]) : setShared(on ? [...shared, u.id] : shared.filter((x) => x !== u.id)))
-  const order = (dir) => {
-    const i = state.lists.findIndex((l) => l.id === list.id), o = state.lists[i + dir], o2 = state.lists[i + 2 * dir]
-    if (o) dispatch([{ t: 'list.update', id: list.id, fields: { position: o2 ? (o.position + o2.position) / 2 : o.position + dir } }])
-  }
+  const order = (dir) => dispatch(m.moveEntry(state.lists, { list }, dir))
   return (
     <Dialog title={list ? 'Liste bearbeiten' : 'Neue Liste'} onClose={onClose}>
       <form onSubmit={submit}>
@@ -45,6 +46,14 @@ export function ListDialog({ ctx, list, onClose, onCreated }) {
         <div class="emoji" role="radiogroup" aria-label="Symbol">
           {ICONS.map((i) => <button type="button" role="radio" aria-checked={i === icon} aria-label={i || 'Kein Symbol'} key={i} onClick={() => setIcon(i)}>{i || <Icon name="list" size={18} />}</button>)}
         </div>
+        <label class="line group-pick"><span>Gruppe</span>
+          <select value={newGroup !== null ? '+' : group && '=' + group} onChange={(e) => { const v = e.target.value; setNewGroup(v === '+' ? '' : null); if (v !== '+') setGroup(v.slice(1)) }}>
+            <option value="">Keine</option>
+            {groups.map((g) => <option key={g} value={'=' + g}>{g}</option>)}
+            <option value="+">Neue Gruppe …</option>
+          </select>
+        </label>
+        {newGroup !== null && <label class="field"><span>Name der neuen Gruppe</span><input value={newGroup} maxlength={100} required autoFocus={true} placeholder="z. B. Urlaub" onInput={(e) => setNewGroup(e.target.value)} /></label>}
         <h3>Geteilt mit</h3>
         {!others.length && <p class="muted">Noch keine weiteren Benutzer. Der Administrator kann sie in den Einstellungen anlegen.</p>}
         {others.map((u) => (
@@ -63,6 +72,46 @@ export function ListDialog({ ctx, list, onClose, onCreated }) {
           : <div class="confirm"><p>{mine ? `„${list.name}“ mit allen Aufgaben endgültig löschen${list.members.length > 1 ? ', auch für alle anderen' : ''}?` : `„${list.name}“ verlassen?`}</p>
             <button class="danger-btn solid" onClick={() => { dispatch([mine ? { t: 'list.delete', id: list.id } : { t: 'list.share', id: list.id, userId: state.me, on: false }]); onClose() }}>{mine ? 'Endgültig löschen' : 'Verlassen'}</button>
             <button class="text-btn" onClick={() => setConfirm(false)}>Abbrechen</button></div>}
+      </div>}
+    </Dialog>
+  )
+}
+
+/** Gruppe anlegen oder bearbeiten: Name und zugehörige Listen. */
+export function GroupDialog({ ctx, group, onClose, onRenamed }) {
+  const { lists } = ctx.state
+  const [name, setName] = useState(group ?? '')
+  const [chosen, setChosen] = useState(new Set(lists.filter((l) => group && l.group === group).map((l) => l.id)))
+  const assign = (fn) => lists.map((l) => [l, fn(l)]).filter(([l, g]) => g !== (l.group ?? '')).map(([l, g]) => ({ t: 'list.update', id: l.id, fields: { group: g } }))
+  const submit = (e) => {
+    e.preventDefault()
+    const n = name.trim()
+    if (!n || !chosen.size) return
+    dispatch(assign((l) => (chosen.has(l.id) ? n : group && l.group === group ? '' : l.group ?? '')))
+    if (group && n !== group) onRenamed(group, n)
+    onClose()
+  }
+  const toggle = (id, on) => { const s = new Set(chosen); on ? s.add(id) : s.delete(id); setChosen(s) }
+  const dissolve = () => {
+    const ops = assign((l) => (l.group === group ? '' : l.group ?? ''))
+    dispatch(ops)
+    showToast('Gruppe aufgelöst, die Listen sind noch da', () => dispatch(ops.map((o) => ({ ...o, fields: { group } }))))
+    onClose()
+  }
+  return (
+    <Dialog title={group ? 'Gruppe bearbeiten' : 'Neue Gruppe'} onClose={onClose}>
+      <form onSubmit={submit}>
+        <label class="field"><span>Name</span><input value={name} maxlength={100} required autoFocus={!group} placeholder="z. B. Urlaub" onInput={(e) => setName(e.target.value)} /></label>
+        <h3>Listen in dieser Gruppe</h3>
+        {lists.map((l) => <label class="person" key={l.id}><span>{l.icon} {l.name}{l.group && l.group !== group && <small>bisher in „{l.group}“</small>}</span>
+          <input type="checkbox" checked={chosen.has(l.id)} onChange={(e) => toggle(l.id, e.target.checked)} /></label>)}
+        <p class="muted">Die Gruppen siehst nur du, auch bei geteilten Listen.</p>
+        <div class="actions"><button class="primary" disabled={!chosen.size}>{group ? 'Speichern' : 'Gruppe anlegen'}</button></div>
+      </form>
+      {group && <div class="extra">
+        <button class="text-btn" onClick={() => dispatch(m.moveEntry(lists, { group }, -1))}><Icon name="up" size={16} />Gruppe nach oben</button>
+        <button class="text-btn" onClick={() => dispatch(m.moveEntry(lists, { group }, 1))}><Icon name="down" size={16} />Gruppe nach unten</button>
+        <button class="text-btn danger" onClick={dissolve}><Icon name="x" size={16} />Gruppe auflösen</button>
       </div>}
     </Dialog>
   )

@@ -94,6 +94,7 @@ const HANDLERS = {
     if ('color' in f) db.run('UPDATE lists SET color=? WHERE id=?', color(f.color), op.id)
     if ('icon' in f) db.run('UPDATE lists SET icon=? WHERE id=?', text(f.icon, 16, 'Symbol'), op.id)
     if ('muted' in f) db.run('UPDATE members SET muted=? WHERE list_id=? AND user_id=?', bool(f.muted), op.id, u)
+    if ('group' in f) db.run('UPDATE members SET grp=? WHERE list_id=? AND user_id=?', text(f.group, 100, 'Gruppe').trim(), op.id, u)
     if ('position' in f) db.run('UPDATE members SET position=? WHERE list_id=? AND user_id=?', num(f.position), op.id, u)
   },
   'list.delete'(db, u, op) {
@@ -171,9 +172,9 @@ export function snapshot(db, userId) {
     notify: db.get('SELECT notify FROM users WHERE id=?', userId).notify,
     users: db.all('SELECT id,name,color,admin,password IS NULL AS pending FROM users ORDER BY created_at')
       .map((u) => ({ ...u, admin: !!u.admin, pending: !!u.pending })),
-    lists: db.all(`SELECT l.*, m.position, m.muted FROM lists l JOIN members m ON m.list_id=l.id
+    lists: db.all(`SELECT l.*, m.position, m.muted, m.grp FROM lists l JOIN members m ON m.list_id=l.id
       WHERE m.user_id=? ORDER BY m.position`, userId)
-      .map((l) => ({ id: l.id, name: l.name, color: l.color, icon: l.icon, ownerId: l.owner_id, position: l.position, muted: !!l.muted, members: members.get(l.id) })),
+      .map((l) => ({ id: l.id, name: l.name, color: l.color, icon: l.icon, ownerId: l.owner_id, position: l.position, muted: !!l.muted, group: l.grp, members: members.get(l.id) })),
     tasks: db.all(`SELECT t.* FROM tasks t JOIN members m ON m.list_id=t.list_id
       WHERE m.user_id=? AND t.deleted_at IS NULL`, userId)
       .map((t) => ({

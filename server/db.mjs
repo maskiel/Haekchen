@@ -72,6 +72,13 @@ export function openDb(file) {
       PRAGMA user_version=3;
       COMMIT;`)
   }
+  if (version < 4) {
+    // 4: Listengruppen. Jeder ordnet seine Listen selbst, deshalb steht der Gruppenname bei der Mitgliedschaft.
+    raw.exec(`BEGIN;
+      ALTER TABLE members ADD COLUMN grp TEXT NOT NULL DEFAULT '';
+      PRAGMA user_version=4;
+      COMMIT;`)
+  }
   const cache = new Map()
   const stmt = (sql) => {
     if (!cache.has(sql)) cache.set(sql, raw.prepare(sql))

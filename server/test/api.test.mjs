@@ -122,3 +122,14 @@ test('Tags speichern, zusammenführen und prüfen', async () => {
   assert.equal(bad.errors.length, 2)
   assert.deepEqual(bad.state.tasks.find((x) => x.id === t).tags, ['dm'])
 })
+
+test('Listengruppen gelten nur für den eigenen Benutzer', async () => {
+  const L = id('gruppenliste')
+  const inv = await call('POST', '/api/users', anna, { name: 'Caro' })
+  const caro = (await call('POST', '/api/redeem', null, { code: inv.code, password: 'passwort9' })).token
+  const r = await sync(anna, { t: 'list.create', list: { id: L, name: 'Packliste', color: 'blue' } }, { t: 'list.share', id: L, userId: inv.id, on: true }, { t: 'list.update', id: L, fields: { group: ' Urlaub ' } })
+  assert.deepEqual(r.errors, [])
+  assert.equal(r.state.lists.find((l) => l.id === L).group, 'Urlaub')
+  assert.equal((await sync(caro)).state.lists.find((l) => l.id === L).group, '')
+  assert.equal((await sync(anna, { t: 'list.update', id: L, fields: { group: 'x'.repeat(101) } })).errors.length, 1)
+})

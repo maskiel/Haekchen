@@ -94,3 +94,24 @@ test('Tag-Filter: nur, ausblenden, ohne Tag, Vererbung im Baum', () => {
   assert.equal(shown({ lidl: 1, aldi: -1 }), 'milch grillen kohle alt')
   assert.equal(shown({ '': -1 }), 'milch brot eier grillen kohle wurst kuchen mehl alt')
 })
+
+test('Listengruppen: Reihenfolge und Verschieben', () => {
+  const lists = [['a'], ['b', 'U'], ['c'], ['d', 'U'], ['e', 'U']].map(([id, group = ''], i) => ({ id, group, position: i + 1 }))
+  const show = (ls) => m.sidebarEntries(ls).map((e) => e.list?.id ?? `${e.group}(${e.lists.map((l) => l.id).join('')})`).join(' ')
+  const move = (what, dir) => show(m.moveEntry(lists, what, dir).reduce(m.reduce, { lists, tasks: [] }).lists)
+  assert.equal(show(lists), 'a U(bde) c')
+  assert.equal(move({ group: 'U' }, -1), 'U(bde) a c')
+  assert.equal(move({ group: 'U' }, 1), 'a c U(bde)')
+  assert.equal(move({ list: lists[2] }, -1), 'a c U(bde)')
+  assert.equal(move({ list: lists[4] }, -1), 'a U(bed) c')
+  assert.equal(move({ list: lists[1] }, -1), 'a U(bde) c')
+  assert.equal(show([{ id: 'alt', position: 1 }]), 'alt')
+})
+
+test('Sortieren ändert nur die Anzeige', () => {
+  const t = [T('Zucker', { due: '2027-02-01' }), T('äpfel'), T('Box 10', { due: '2027-01-05' }), T('Box 2', { due: '2027-02-01' })]
+  const names = (mode) => m.sortTasks(t, mode).map((x) => x.title).join()
+  assert.equal(names('title'), 'äpfel,Box 2,Box 10,Zucker')
+  assert.equal(names('due'), 'Box 10,Zucker,Box 2,äpfel')
+  assert.equal(names(undefined), 'Zucker,äpfel,Box 10,Box 2')
+})

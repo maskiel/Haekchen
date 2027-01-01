@@ -111,6 +111,39 @@ export const progress = (ix, id) => {
   return { total: d.length, done: d.filter((t) => t.done).length }
 }
 
+// ---------- Listengruppen ----------
+/** Einträge der Seitenleiste: einzelne Listen und Gruppen. Eine Gruppe steht dort, wo ihre erste Liste steht. */
+export function sidebarEntries(lists) {
+  const entries = [], groups = new Map()
+  for (const l of lists) {
+    if (!l.group) { entries.push({ list: l }); continue }
+    if (!groups.has(l.group)) { groups.set(l.group, { group: l.group, lists: [] }); entries.push(groups.get(l.group)) }
+    groups.get(l.group).lists.push(l)
+  }
+  return entries
+}
+
+/** Verschiebt eine Liste innerhalb ihrer Gruppe oder einen ganzen Eintrag { group } | { list } um einen Platz. */
+export function moveEntry(lists, { group, list }, dir) {
+  const entries = sidebarEntries(lists).map((e) => (e.list ? e : { ...e, lists: [...e.lists] }))
+  const inGroup = list?.group && entries.find((e) => e.group === list.group)
+  const row = inGroup ? inGroup.lists : entries
+  const i = row.findIndex((e) => (inGroup ? e.id === list.id : group ? e.group === group : e.list?.id === list.id)), j = i + dir
+  if (i < 0 || j < 0 || j >= row.length) return []
+  ;[row[i], row[j]] = [row[j], row[i]]
+  return entries.flatMap((e) => e.lists ?? [e.list]).map((l, n) => ({ l, position: n + 1 })).filter(({ l, position }) => l.position !== position)
+    .map(({ l, position }) => ({ t: 'list.update', id: l.id, fields: { position } }))
+}
+
+// ---------- Sortieren ----------
+const byTitle = (a, b) => a.title.localeCompare(b.title, 'de', { numeric: true, sensitivity: 'base' })
+/** Sortiert nur die Anzeige, die eigene Reihenfolge bleibt gespeichert. Ohne Fälligkeit steht hinten. */
+export function sortTasks(tasks, mode) {
+  if (mode === 'title') return [...tasks].sort(byTitle)
+  if (mode === 'due') return [...tasks].sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999'))
+  return tasks
+}
+
 // ---------- Tags ----------
 /** Schlüssel für „Ohne Tag“ im Filter. */
 export const UNTAGGED = ''

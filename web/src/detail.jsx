@@ -20,6 +20,7 @@ export function Detail({ ctx, task, onClose, focusSub }) {
   const label = (t) => [...m.ancestors(ix, t).reverse(), t].map((x) => x.title).join(' › ').slice(0, 90)
   const creator = state.users.find((u) => u.id === task.createdBy)
   const set = (fields) => act.patch(task.id, fields)
+  const sorted = !parents.length && !!ctx.sorts[task.listId] // dann hätte Verschieben keine sichtbare Wirkung
   const listTags = m.listTags(state.tasks, task.listId)
   const mine = new Set(m.tagsOf(task).map(m.tagKey))
   const inherited = m.cleanTags(parents.flatMap(m.tagsOf)).filter((t) => !mine.has(m.tagKey(t)))
@@ -30,8 +31,8 @@ export function Detail({ ctx, task, onClose, focusSub }) {
       <div class="detail-bar">
         <IconButton icon="back" label="Schließen" onClick={onClose} />
         <span class="crumbs">{parents.length ? parents.reverse().map((p) => <button key={p.id} onClick={() => ctx.openTask(p.id)}>{p.title}</button>) : state.lists.find((l) => l.id === task.listId)?.name}</span>
-        <IconButton icon="up" size={18} label="Nach oben" onClick={() => act.shift(ix, task, -1)} />
-        <IconButton icon="down" size={18} label="Nach unten" onClick={() => act.shift(ix, task, 1)} />
+        {!sorted && <><IconButton icon="up" size={18} label="Nach oben" onClick={() => act.shift(ix, task, -1)} />
+          <IconButton icon="down" size={18} label="Nach unten" onClick={() => act.shift(ix, task, 1)} /></>}
       </div>
       <div class="detail-scroll">
         <section class="card title-card">

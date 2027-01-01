@@ -157,7 +157,7 @@ test('Datenbank aus Version 1.0.0 wird ohne Datenverlust erweitert', () => {
   old.close()
   for (let i = 0; i < 2; i++) {
     const d = openDb(file)
-    assert.deepEqual({ ...d.get('SELECT name,notify,muted FROM users JOIN members ON user_id=users.id') }, { name: 'Anna', notify: 7, muted: 0 })
+    assert.deepEqual({ ...d.get('SELECT name,notify,muted,grp FROM users JOIN members ON user_id=users.id') }, { name: 'Anna', notify: 7, muted: 0, grp: '' })
     assert.deepEqual({ ...d.get('SELECT title,tags FROM tasks') }, { title: 'Altaufgabe', tags: '[]' })
     d.close()
   }

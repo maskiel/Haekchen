@@ -19,6 +19,12 @@ In der Weboberfläche unter Einstellungen → „Android-App herunterladen“. A
 
 Aus anderen Apps lässt sich Text oder ein Link über „Teilen → Häkchen“ als Aufgabe speichern. Ohne Verbindung arbeitet die App weiter und gleicht später ab.
 
+## Gruppen und Sortieren
+
+Das Ordnersymbol neben „Neue Liste“ legt eine Gruppe an, etwa „Urlaub“, und ordnet ihr Listen zu. Gruppen lassen sich zuklappen und gelten nur für das eigene Konto, auch bei geteilten Listen. Beim Auflösen bleiben die Listen erhalten.
+
+Das Sortiersymbol über einer Liste zeigt ihre Aufgaben alphabetisch oder nach Fälligkeit. Die eigene Reihenfolge bleibt dabei gespeichert, Unteraufgaben behalten ihre Reihenfolge. Die Auswahl gilt je Liste und Gerät.
+
 ## Tags
 
 Beim Eintragen `#` und den Namen tippen, etwa `Milch #LIDL`, oder in den Details der Aufgabe auswählen. Sobald eine Liste Tags enthält, erscheint darüber eine Filterleiste:

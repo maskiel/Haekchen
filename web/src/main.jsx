@@ -6,7 +6,7 @@ import { hideToast, isNative, showToast, start, usePref, useStore } from './stor
 import { Avatar, Icon, IconButton } from './ui.jsx'
 import { AddTask, Branch, TagBar, TaskRow, TreeView } from './tasks.jsx'
 import { Detail } from './detail.jsx'
-import { ListDialog, SettingsDialog } from './dialogs.jsx'
+import { GroupDialog, ListDialog, SettingsDialog } from './dialogs.jsx'
 import { ImportDialog } from './import.jsx'
 import { Login } from './login.jsx'
 import './style.css'
@@ -37,7 +37,7 @@ function smartTasks(ctx, view) {
   return open.filter((t) => t.due).sort((a, b) => a.due.localeCompare(b.due))
 }
 
-function Sidebar({ ctx, view, onOpen, onNew, onSettings, query, setQuery, online, pending }) {
+function Sidebar({ ctx, view, onOpen, onNew, onNewGroup, onEditGroup, closedGroups, setClosedGroups, onSettings, query, setQuery, online, pending }) {
   const { state, ix } = ctx
   const me = state.users.find((u) => u.id === state.me)
   const item = (id, name, color, icon, count, extra) => (
@@ -45,6 +45,19 @@ function Sidebar({ ctx, view, onOpen, onNew, onSettings, query, setQuery, online
       <span class="nav-icon">{icon}</span><span class="nav-name">{name}</span>{extra}{count > 0 && <span class="count">{count}</span>}
     </button>
   )
+  const openCount = (l) => ix.roots(l.id).filter((t) => !t.done && !m.isWaiting(ix, t)).length
+  const listItem = (l) => item(l.id, l.name, l.color, l.icon || <Icon name="list" />, openCount(l), l.members.length > 1 && <span class="shared" title="Geteilte Liste"><Icon name="share" size={15} /></span>)
+  const groupItem = ({ group, lists }) => {
+    const closed = !!closedGroups[group], sum = closed ? lists.reduce((n, l) => n + openCount(l), 0) : 0
+    return <div key={'g:' + group} class="nav-group">
+      <div class={`nav-group-head ${closed && !query && lists.some((l) => l.id === view) ? 'current' : ''}`}>
+        <button class="nav" aria-expanded={!closed} onClick={() => setClosedGroups({ ...closedGroups, [group]: closed ? undefined : true })}>
+          <span class="nav-icon"><Icon name="folder" /></span><span class="nav-name">{group}</span>{sum > 0 && <span class="count">{sum}</span>}<Icon name="chevron" size={16} /></button>
+        <IconButton icon="dots" size={18} label={`Gruppe ${group} bearbeiten`} onClick={() => onEditGroup(group)} />
+      </div>
+      {!closed && <div class="nav-sub">{lists.map(listItem)}</div>}
+    </div>
+  }
   return (
     <nav class="sidebar" aria-label="Listen">
       <button class="profile" onClick={onSettings}><Avatar user={me} size={34} /><span>{me.name}<small>{!online ? `Offline${pending ? `, ${pending} ungesendet` : ''}` : 'Einstellungen'}</small></span><Icon name={online ? 'gear' : 'offline'} size={18} /></button>
@@ -52,9 +65,9 @@ function Sidebar({ ctx, view, onOpen, onNew, onSettings, query, setQuery, online
       <div class="nav-scroll">
         {Object.entries(SMART).map(([id, s]) => item(id, s.name, s.color, <Icon name={s.icon} />, smartTasks(ctx, id).length))}
         <hr />
-        {state.lists.map((l) => item(l.id, l.name, l.color, l.icon || <Icon name="list" />, ix.roots(l.id).filter((t) => !t.done && !m.isWaiting(ix, t)).length, l.members.length > 1 && <span class="shared" title="Geteilte Liste"><Icon name="share" size={15} /></span>))}
+        {m.sidebarEntries(state.lists).map((e) => (e.list ? listItem(e.list) : groupItem(e)))}
       </div>
-      <button class="new-list" onClick={onNew}><Icon name="plus" />Neue Liste</button>
+      <div class="new-row"><button class="new-list" onClick={onNew}><Icon name="plus" />Neue Liste</button>{state.lists.length > 0 && <IconButton icon="folder" label="Neue Gruppe" onClick={onNewGroup} />}</div>
     </nav>
   )
 }
@@ -63,6 +76,8 @@ function Header({ color, icon, title, sub, onBack, children }) {
   return <header class="list-head" data-color={color}><IconButton icon="back" class="only-narrow" label="Zu den Listen" onClick={onBack} />
     <div><h1>{icon && <span>{icon}</span>}{title}</h1>{sub}</div><div class="tools">{children}</div></header>
 }
+
+const SORTS = { '': 'Eigene Reihenfolge', title: 'Alphabetisch', due: 'Nach Fälligkeit' }
 
 function ListView({ ctx: base, list, onBack, onEdit }) {
   const { ix, state } = base
@@ -85,7 +100,8 @@ function ListView({ ctx: base, list, onBack, onEdit }) {
   const mode = modes[list.id] ?? 'list'
   const roots = ix.roots(list.id)
   const allOpen = roots.filter((t) => !t.done && (ctx.showWaiting || !m.isWaiting(ix, t)))
-  const open = allOpen.filter(ctx.visible), hidden = allOpen.length - open.length
+  const sort = ctx.sorts[list.id] ?? '', setSort = (v) => ctx.setSorts({ ...ctx.sorts, [list.id]: v || undefined })
+  const open = m.sortTasks(allOpen.filter(ctx.visible), sort), hidden = allOpen.length - open.length
   const done = roots.filter((t) => t.done && ctx.visible(t)).sort((a, b) => b.doneAt - a.doneAt)
   const waiting = state.tasks.filter((t) => t.listId === list.id && m.isWaiting(ix, t)).length
   const people = list.members.map((id) => state.users.find((u) => u.id === id)).filter(Boolean)
@@ -94,10 +110,13 @@ function ListView({ ctx: base, list, onBack, onEdit }) {
       <Header color={list.color} icon={list.icon} title={list.name} onBack={onBack}
         sub={people.length > 1 && <button class="people" onClick={onEdit} title="Freigabe verwalten">{people.map((u) => <Avatar key={u.id} user={u} size={24} />)}</button>}>
         <div class="segments">{[['list', 'Liste'], ['tree', 'Baum']].map(([v, l]) => <button key={v} aria-pressed={mode === v} aria-label={l} title={l} onClick={() => setModes({ ...modes, [list.id]: v })}><Icon name={v} size={16} /><span>{l}</span></button>)}</div>
+        <label class={`icon-btn sort-pick ${sort ? 'active' : ''}`} title={`Sortieren: ${SORTS[sort]}`}><Icon name="sort" />
+          <select aria-label="Sortieren" value={sort} onChange={(e) => setSort(e.target.value)}>{Object.entries(SORTS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <IconButton icon="dots" label="Liste bearbeiten und teilen" onClick={onEdit} />
       </Header>
       {tags.length > 0 && <TagBar tags={tags} filter={filter} setFilter={setFilter} />}
       <div class="content">
+        {sort && <button class="waiting-toggle sort-note" title="Zurück zur eigenen Reihenfolge" aria-label={`${SORTS[sort]} sortiert, zurück zur eigenen Reihenfolge`} onClick={() => setSort('')}><Icon name="sort" size={15} />{SORTS[sort]}<Icon name="x" size={14} /></button>}
         {waiting > 0 && <button class="waiting-toggle" aria-pressed={ctx.showWaiting} onClick={() => ctx.setShowWaiting(!ctx.showWaiting)}><Icon name="clock" size={15} />{ctx.showWaiting ? 'Wartende ausblenden' : `${waiting} ${waiting === 1 ? 'wartet' : 'warten'} noch`}</button>}
         {!open.length && hidden > 0 && <div class="empty"><strong>{only.length ? `Nichts mehr offen für ${only.join(', ')}` : 'Alles ausgeblendet'}</strong></div>}
         {!open.length && !hidden && <div class="empty"><strong>{done.length ? 'Alles erledigt' : 'Noch nichts zu tun'}</strong><p>{done.length ? 'Unten kannst du die nächste Aufgabe eintragen.' : 'Trag unten deine erste Aufgabe ein. Mehrere Zeilen auf einmal einfügen geht auch.'}</p></div>}
@@ -151,6 +170,8 @@ function App() {
   const [focusSub, setFocusSub] = useState(0)
   const [collapsed, setCollapsed] = usePref('collapsed', {})
   const [showWaiting, setShowWaiting] = usePref('showWaiting', false)
+  const [sorts, setSorts] = usePref('sort', {})
+  const [closedGroups, setClosedGroups] = usePref('closedGroups', {})
   const [incoming, setIncoming] = useState(null)
   useEffect(() => {
     // Über "Teilen" in Android empfangener Text, siehe MainActivity.java
@@ -182,7 +203,7 @@ function App() {
   const task = known && ix.byId.get(route.taskId)
   const openTask = (id, sub) => { setFocusSub(sub ? Date.now() : 0); route.go(`#/${view}/${id}`, !!task) }
   const openList = (id, taskId) => route.go(`#/${id}${taskId ? '/' + taskId : ''}`, !!route.taskId || (isWide() && !!route.view))
-  const ctx = { state, ix, taskId: task?.id, openTask, openList, collapsed, setCollapsed, showWaiting, setShowWaiting, visible: () => true }
+  const ctx = { state, ix, taskId: task?.id, openTask, openList, collapsed, setCollapsed, showWaiting, setShowWaiting, sorts, setSorts, visible: () => true }
   const toLists = () => { setQuery(''); route.back('#/') }
   const color = query ? 'blue' : list?.color ?? SMART[view].color
   const showMain = known || query.length > 1
@@ -190,7 +211,7 @@ function App() {
   return (
     <div class={`app ${showMain ? 'show-main' : ''} ${task ? 'show-detail' : ''}`} data-color={color}>
       <Sidebar ctx={ctx} view={known || isWide() ? view : null} query={query} setQuery={setQuery} online={online} pending={pending}
-        onOpen={(id) => { setQuery(''); openList(id) }} onNew={() => setDialog('new')} onSettings={() => setDialog('settings')} />
+        onOpen={(id) => { setQuery(''); openList(id) }} onNew={() => setDialog('new')} onNewGroup={() => setDialog({ group: null })} onEditGroup={(group) => setDialog({ group })} closedGroups={closedGroups} setClosedGroups={setClosedGroups} onSettings={() => setDialog('settings')} />
       <main class="main">
         {query.length > 1 ? <SearchView ctx={ctx} query={query} onBack={toLists} />
           : list ? <ListView key={list.id} ctx={ctx} list={list} onBack={toLists} onEdit={() => setDialog('edit')} />
@@ -199,6 +220,7 @@ function App() {
       {task && <Detail key={task.id} ctx={ctx} task={task} focusSub={focusSub} onClose={() => route.back(`#/${view}`)} />}
       {dialog === 'new' && <ListDialog ctx={ctx} onClose={() => setDialog(null)} onCreated={(id) => openList(id)} />}
       {dialog === 'edit' && list && <ListDialog ctx={ctx} list={list} onClose={() => setDialog(null)} />}
+      {dialog && 'object' === typeof dialog && <GroupDialog ctx={ctx} group={dialog.group} onClose={() => setDialog(null)} onRenamed={(from, to) => setClosedGroups({ ...closedGroups, [from]: undefined, [to]: closedGroups[from] })} />}
       {dialog === 'settings' && <SettingsDialog ctx={ctx} server={server} onClose={() => setDialog(null)} onImport={() => setDialog('import')} />}
       {!__APP__ && dialog === 'import' && <ImportDialog onClose={() => setDialog(null)} onOpenList={(id) => openList(id)} />}
       {incoming && <ShareDialogBar ctx={ctx} text={incoming} onDone={(id) => { setIncoming(null); if (id) openList(id) }} />}
